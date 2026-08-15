@@ -1,0 +1,8 @@
+node_modules/
+dist/
+# ngrok.exe โหลดมาวางเอง ไม่ต้องเข้า git
+ngrok.exe
+.env
+.env.local
+*.local
+.DS_Store

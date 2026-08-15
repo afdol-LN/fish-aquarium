@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "draw",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--workspace", "draw", "run", "dev"],
+      "port": 5173
+    },
+    {
+      "name": "display",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--workspace", "display", "run", "dev"],
+      "port": 5174
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: #04222e;
+  /* จอนี้ไม่มีอะไรให้เลือกหรือคลิกขวา และเมาส์มีไว้ชี้ปลาเท่านั้น */
+  user-select: none;
+}
+
+canvas {
+  display: block;
+}
+
+#status {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: rgba(4, 34, 46, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #dff1f6;
+  font: 15px/1.4 system-ui, sans-serif;
+  max-width: min(560px, 90vw);
+}
+
+#status[hidden] {
+  display: none;
+}

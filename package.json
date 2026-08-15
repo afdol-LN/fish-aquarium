@@ -1,0 +1,22 @@
+{
+  "name": "sketch-aquarium",
+  "private": true,
+  "version": "3.0.0",
+  "workspaces": [
+    "draw",
+    "display",
+    "pipeline"
+  ],
+  "scripts": {
+    "dev": "npm --workspace draw run dev",
+    "display": "npm --workspace display run dev",
+    "dev:tunnel": "npm --workspace draw run dev:tunnel",
+    "tunnel:cf": "cloudflared tunnel --url http://localhost:5173",
+    "tunnel:lt": "npx -y localtunnel --port 5173",
+    "tunnel:pinggy": "\"%SystemRoot%\\System32\\OpenSSH\\ssh.exe\" -p 443 -R0:localhost:5173 a.pinggy.io",
+    "tunnel:ngrok": ".\\ngrok.exe http --domain=unseemly-deprecate-division.ngrok-free.dev 5173",
+    "build": "npm --workspace draw run build",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  }
+}

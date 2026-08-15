@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sketch Aquarium — Implementation Spec v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#E6ECEF;
+  --paper-raised:#F3F7F8;
+  --ink:#0F2233;
+  --ink-soft:#3D5567;
+  --ink-mute:#7B8F9C;
+  --rule:#C3D0D7;
+  --rule-soft:#D6DFE4;
+  --teal:#12707F;
+  --teal-wash:#DCEBEE;
+  --ochre:#9A6B1E;
+  --ochre-wash:#F0E7D4;
+  --rust:#9C3D2A;
+  --rust-wash:#F2DFDA;
+  --mono:'IBM Plex Mono','SF Mono',Consolas,monospace;
+  --sans:'IBM Plex Sans Thai','IBM Plex Sans',-apple-system,'Segoe UI',sans-serif;
+  --display:'Archivo','Arial Narrow',sans-serif;
+}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:15.5px;
+  line-height:1.72;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ---------- shell ---------- */
+.shell{
+  max-width:1180px;
+  margin:0 auto;
+  padding:0 28px 120px;
+  display:grid;
+  grid-template-columns:210px minmax(0,1fr);
+  gap:56px;
+}
+
+/* ---------- depth rail (nav) ---------- */
+.rail{
+  position:sticky;
+  top:0;
+  align-self:start;
+  height:100vh;
+  padding:44px 0;
+  overflow-y:auto;
+  border-right:1px solid var(--rule);
+}
+.rail-title{
+  font-family:var(--display);
+  font-size:11px;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:var(--ink-mute);
+  margin:0 0 18px;
+}
+.rail a{
+  display:grid;
+  grid-template-columns:34px 1fr;
+  gap:8px;
+  align-items:baseline;
+  padding:5px 14px 5px 0;
+  text-decoration:none;
+  color:var(--ink-soft);
+  font-size:13px;
+  line-height:1.4;
+  border-right:2px solid transparent;
+  transition:color .15s, border-color .15s;
+}
+.rail a span.depth{
+  font-family:var(--mono);
+  font-size:10.5px;
+  color:var(--ink-mute);
+  text-align:right;
+  letter-spacing:.02em;
+}
+.rail a:hover{color:var(--teal);border-right-color:var(--teal)}
+
+/* ---------- masthead ---------- */
+.masthead{
+  padding:70px 0 34px;
+  border-bottom:2px solid var(--ink);
+  margin-bottom:8px;
+}
+.eyebrow{
+  font-family:var(--display);
+  font-size:11px;
+  letter-spacing:.2em;
+  text-transform:uppercase;
+  color:var(--teal);
+  margin:0 0 14px;
+}
+.masthead h1{
+  font-family:var(--sans);
+  font-weight:700;
+  font-size:clamp(30px,4.6vw,46px);
+  line-height:1.16;
+  letter-spacing:-.02em;
+  margin:0 0 16px;
+}
+.deck{
+  font-size:17px;
+  color:var(--ink-soft);
+  max-width:60ch;
+  margin:0 0 30px;
+}
+.meta-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+  gap:1px;
+  background:var(--rule);
+  border:1px solid var(--rule);
+}
+.meta-grid div{
+  background:var(--paper);
+  padding:11px 14px;
+}
+.meta-grid dt{
+  font-family:var(--display);
+  font-size:9.5px;
+  letter-spacing:.15em;
+  text-transform:uppercase;
+  color:var(--ink-mute);
+  margin:0 0 3px;
+}
+.meta-grid dd{
+  margin:0;
+  font-family:var(--mono);
+  font-size:12.5px;
+  font-weight:500;
+}
+
+/* ---------- sections ---------- */
+section{
+  padding-top:56px;
+  scroll-margin-top:24px;
+}
+section > h2{
+  font-family:var(--sans);
+  font-weight:700;
+  font-size:25px;
+  letter-spacing:-.015em;
+  line-height:1.3;
+  margin:0 0 6px;
+  padding-bottom:12px;
+  border-bottom:1px solid var(--ink);
+  display:grid;
+  grid-template-columns:auto 1fr;
+  gap:14px;
+  align-items:baseline;
+}
+section > h2 .num{
+  font-family:var(--mono);
+  font-size:13px;
+  font-weight:600;
+  color:var(--teal);
+}
+h3{
+  font-size:17.5px;
+  font-weight:600;
+  margin:34px 0 10px;
+  letter-spacing:-.01em;
+}
+h4{
+  font-size:14px;
+  font-weight:600;
+  margin:22px 0 8px;
+  color:var(--ink-soft);
+}
+p{margin:0 0 15px;max-width:72ch}
+ul,ol{margin:0 0 16px;padding-left:22px;max-width:72ch}
+li{margin-bottom:6px}
+strong{font-weight:600}
+code{
+  font-family:var(--mono);
+  font-size:.875em;
+  background:var(--paper-raised);
+  border:1px solid var(--rule-soft);
+  border-radius:3px;
+  padding:1px 5px;
+}
+a{color:var(--teal)}
+
+/* ---------- code blocks ---------- */
+pre{
+  background:#0F2233;
+  color:#D5E2E8;
+  border-radius:5px;
+  padding:18px 20px;
+  overflow-x:auto;
+  font-family:var(--mono);
+  font-size:12.5px;
+  line-height:1.62;
+  margin:0 0 20px;
+}
+pre code{background:none;border:none;padding:0;font-size:inherit;color:inherit}
+pre .cm{color:#7E9AA8}
+pre .kw{color:#7FCBD6}
+pre .st{color:#D9B06A}
+
+/* ---------- tables ---------- */
+table{
+  border-collapse:collapse;
+  width:100%;
+  margin:0 0 22px;
+  font-size:14px;
+}
+th{
+  text-align:left;
+  font-family:var(--display);
+  font-size:10px;
+  letter-spacing:.13em;
+  text-transform:uppercase;
+  color:var(--ink-mute);
+  padding:0 12px 8px 0;
+  border-bottom:1.5px solid var(--ink);
+  vertical-align:bottom;
+}
+td{
+  padding:10px 12px 10px 0;
+  border-bottom:1px solid var(--rule-soft);
+  vertical-align:top;
+  line-height:1.6;
+}
+td:first-child,th:first-child{padding-left:0}
+tbody tr:last-child td{border-bottom:1px solid var(--rule)}
+
+/* ---------- callouts ---------- */
+.note{
+  border-left:3px solid var(--teal);
+  background:var(--teal-wash);
+  padding:14px 18px;
+  margin:0 0 20px;
+  font-size:14.5px;
+}
+.warn{
+  border-left:3px solid var(--rust);
+  background:var(--rust-wash);
+  padding:14px 18px;
+  margin:0 0 20px;
+  font-size:14.5px;
+}
+.note p:last-child,.warn p:last-child{margin-bottom:0}
+.label{
+  font-family:var(--display);
+  font-size:10px;
+  letter-spacing:.15em;
+  text-transform:uppercase;
+  display:block;
+  margin-bottom:5px;
+}
+.note .label{color:var(--teal)}
+.warn .label{color:var(--rust)}
+
+/* ---------- mode chips ---------- */
+.chip{
+  display:inline-block;
+  font-family:var(--mono);
+  font-size:10.5px;
+  font-weight:600;
+  letter-spacing:.04em;
+  padding:2px 7px;
+  border-radius:3px;
+  vertical-align:middle;
+}
+.chip.tmpl{background:var(--teal-wash);color:var(--teal);border:1px solid #A9CDD4}
+.chip.free{background:var(--ochre-wash);color:var(--ochre);border:1px solid #DCC79A}
+.chip.both{background:#E2E8EB;color:var(--ink-soft);border:1px solid var(--rule)}
+
+/* ---------- SIGNATURE: pipeline descent ---------- */
+.pipeline{
+  margin:26px 0 30px;
+  border:1px solid var(--rule);
+  background:var(--paper-raised);
+  padding:26px 22px 22px;
+}
+.stage{
+  display:grid;
+  grid-template-columns:52px 1fr;
+  gap:16px;
+  padding:11px 0;
+  border-bottom:1px dashed var(--rule);
+}
+.stage:last-of-type{border-bottom:none}
+.stage .sid{
+  font-family:var(--mono);
+  font-size:11px;
+  font-weight:600;
+  color:var(--teal);
+  padding-top:3px;
+}
+.stage .sbody strong{display:block;font-size:14.5px;margin-bottom:2px}
+.stage .sbody span{font-size:13px;color:var(--ink-soft);line-height:1.55}
+.stage .sbody em{
+  display:block;
+  font-style:normal;
+  font-family:var(--mono);
+  font-size:11.5px;
+  color:var(--rust);
+  margin-top:4px;
+}
+.fork-head{
+  margin:22px 0 12px;
+  font-family:var(--display);
+  font-size:10.5px;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:var(--ink-mute);
+  text-align:center;
+  position:relative;
+}
+.fork{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:18px;
+}
+.branch{padding:16px 16px 8px;border-top:3px solid}
+.branch.tmpl{border-color:var(--teal);background:#E9F1F3}
+.branch.free{border-color:var(--ochre);background:#F4EEE1}
+.branch h5{
+  margin:0 0 10px;
+  font-size:13.5px;
+  font-weight:700;
+  letter-spacing:.01em;
+}
+.branch.tmpl h5{color:var(--teal)}
+.branch.free h5{color:var(--ochre)}
+.branch ol{padding-left:17px;margin:0;font-size:13px}
+.branch li{margin-bottom:7px;line-height:1.55}
+.merge{
+  margin-top:18px;
+  padding:13px 16px;
+  background:var(--ink);
+  color:var(--paper-raised);
+  font-size:13.5px;
+}
+.merge strong{color:#8FD0DA}
+
+/* ---------- checklist ---------- */
+.check{list-style:none;padding-left:0}
+.check li{
+  padding-left:26px;
+  position:relative;
+  font-size:14px;
+}
+.check li::before{
+  content:"☐";
+  position:absolute;
+  left:2px;
+  top:0;
+  font-family:var(--mono);
+  color:var(--teal);
+}
+
+/* ---------- responsive ---------- */
+@media (max-width:900px){
+  .shell{grid-template-columns:1fr;gap:0;padding:0 20px 80px}
+  .rail{
+    position:static;
+    height:auto;
+    border-right:none;
+    border-bottom:1px solid var(--rule);
+    padding:26px 0 20px;
+  }
+  .rail a{display:inline-grid;grid-template-columns:auto auto;padding:4px 14px 4px 0;border-right:none}
+  .fork{grid-template-columns:1fr}
+  .masthead{padding-top:34px}
+  body{font-size:15px}
+}
+
+@media print{
+  .rail{display:none}
+  .shell{grid-template-columns:1fr;max-width:none;padding:0}
+  body{background:#fff;font-size:11pt}
+  pre{background:#F2F5F6;color:#0F2233;border:1px solid #C3D0D7}
+  section{page-break-inside:auto;padding-top:30px}
+  h2,h3{page-break-after:avoid}
+  table,.pipeline{page-break-inside:avoid}
+}
+
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *{transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+<nav class="rail">
+  <p class="rail-title">Contents</p>
+  <a href="#brief"><span class="depth">00</span>How to use</a>
+  <a href="#context"><span class="depth">01</span>Context</a>
+  <a href="#scope"><span class="depth">02</span>Scope</a>
+  <a href="#modes"><span class="depth">03</span>Capture modes</a>
+  <a href="#sheet"><span class="depth">04</span>Sheet design</a>
+  <a href="#pipeline"><span class="depth">05</span>Scan pipeline</a>
+  <a href="#rig"><span class="depth">06</span>Auto-rig</a>
+  <a href="#data"><span class="depth">07</span>Data model</a>
+  <a href="#api"><span class="depth">08</span>FastAPI service</a>
+  <a href="#display"><span class="depth">09</span>Display client</a>
+  <a href="#safety"><span class="depth">10</span>Moderation</a>
+  <a href="#nfr"><span class="depth">11</span>NFR</a>
+  <a href="#deploy"><span class="depth">12</span>Deployment</a>
+  <a href="#repo"><span class="depth">13</span>Repo &amp; stack</a>
+  <a href="#phases"><span class="depth">14</span>Phases &amp; DoD</a>
+  <a href="#open"><span class="depth">15</span>Open questions</a>
+  <a href="#risks"><span class="depth">16</span>Risks</a>
+</nav>
+
+<main>
+
+<header class="masthead">
+  <p class="eyebrow">Implementation Spec · v2</p>
+  <h1>Sketch Aquarium</h1>
+  <p class="deck">ระบบสแกนภาพวาดบนกระดาษให้กลายเป็นสิ่งมีชีวิตที่ว่ายอยู่บนจอโปรเจกเตอร์ รองรับทั้งกระดาษ template และการวาดอิสระ ทนต่อสภาพแสงที่ควบคุมไม่ได้ในสถานที่จัดงานจริง</p>
+  <dl class="meta-grid">
+    <div><dt>Status</dt><dd>Draft</dd></div>
+    <div><dt>Target</dt><dd>Claude Code</dd></div>
+    <div><dt>Stack</dt><dd>FastAPI · PG · React</dd></div>
+    <div><dt>Est.</dt><dd>5–6 weeks</dd></div>
+    <div><dt>Updated</dt><dd>2026-08-13</dd></div>
+  </dl>
+</header>
+
+<section id="brief">
+  <h2><span class="num">00</span><span>วิธีใช้เอกสารนี้</span></h2>
+  <p>เอกสารนี้เขียนเพื่อให้ implement ได้โดยตรง ไม่ใช่เอกสารขายไอเดีย ทุกส่วนที่เป็นตัวเลขคือ default ที่ตั้งใจเลือกมาแล้ว ปรับได้แต่ต้องรู้ว่าปรับเพราะอะไร</p>
+  <p>อ่านตามลำดับนี้ก่อนเริ่มเขียนโค้ด: <strong>03 → 05 → 06</strong> คือหัวใจทางเทคนิคทั้งหมด ส่วนที่เหลือเป็นโครงรอบ ๆ ที่ตรงไปตรงมากว่า</p>
+  <div class="note">
+    <span class="label">Convention</span>
+    <p><span class="chip both">BOTH</span> ใช้กับทั้งสองโหมด · <span class="chip tmpl">TEMPLATE</span> เฉพาะกระดาษ template · <span class="chip free">FREEFORM</span> เฉพาะวาดอิสระ</p>
+  </div>
+  <div class="warn">
+    <span class="label">อย่าเริ่มจากตรงนี้</span>
+    <p>คำถาม blocking ในส่วน 15 ยังไม่มีคำตอบ โดยเฉพาะ Q1 (scanner หรือกล้อง) ซึ่งกำหนดว่า stage 1–2 ของ pipeline หน้าตาเป็นยังไง ถ้ายังไม่มีคำตอบ ให้เริ่มที่ Phase P0 เฉพาะส่วนที่ไม่ขึ้นกับฮาร์ดแวร์ (stage 5–9 บนภาพ fixture ที่เตรียมไว้)</p>
+  </div>
+</section>
+
+<section id="context">
+  <h2><span class="num">01</span><span>Context &amp; ปัญหา</span></h2>
+  <p>Prototype เดิมตัดพื้นหลังด้วย global brightness threshold ตัวเดียว ซึ่งพังทันทีเมื่อแสงในห้องไม่สม่ำเสมอ มีเงามือทับกระดาษ อุณหภูมิสีของไฟต่างกันในแต่ละมุมห้อง หรือกระดาษสะท้อนแสงเป็นจุด ผลคือขอบภาพแหว่ง สีเพี้ยน และเด็กจำปลาของตัวเองบนจอไม่ได้ ซึ่งทำลายคุณค่าหลักของงานทั้งหมด</p>
+  <p>นอกจากนี้ข้อมูลอยู่ในหน่วยความจำเบราว์เซอร์ รีเฟรชแล้วหาย ทำให้ทำจอหลายเครื่อง ทำ replay หรือส่งภาพให้ผู้ปกครองภายหลังไม่ได้</p>
+
+  <h3>สมมติฐานที่ใช้ร่างสเปคนี้</h3>
+  <table>
+    <thead><tr><th style="width:52px">#</th><th>สมมติฐาน</th><th style="width:33%">ถ้าผิด กระทบส่วน</th></tr></thead>
+    <tbody>
+      <tr><td><code>A1</code></td><td>เป็น installation ที่จัดเป็นครั้ง ๆ ไม่ใช่ SaaS สาธารณะ</td><td>Auth, multi-tenancy</td></tr>
+      <tr><td><code>A2</code></td><td>scan station 1–3 จุด, จอแสดงผล 1–2 จอ ต่อสถานที่</td><td>08, 09, capacity</td></tr>
+      <tr><td><code>A3</code></td><td>ผู้เข้าร่วมสูงสุด ~500 คน/วัน (≈ 800 scans)</td><td>11, storage</td></tr>
+      <tr><td><code>A4</code></td><td>ต้องทำงานได้แม้เน็ตภายนอกล่ม (LAN-only)</td><td>12 ทั้งส่วน</td></tr>
+      <tr><td><code>A5</code></td><td>กระดาษทุกใบมี fiducial marker ที่เราออกแบบเอง</td><td>05 ทั้ง pipeline</td></tr>
+      <tr><td><code>A6</code></td><td>ผู้เข้าร่วมส่วนใหญ่เป็นเด็ก</td><td>10, privacy, retention</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="scope">
+  <h2><span class="num">02</span><span>Goals &amp; Non-Goals</span></h2>
+
+  <h3>Goals</h3>
+  <table>
+    <thead><tr><th style="width:52px">#</th><th>เป้าหมาย</th><th style="width:38%">วัดยังไง</th></tr></thead>
+    <tbody>
+      <tr><td><code>G1</code></td><td>สแกนสำเร็จโดยไม่ต้องสแกนซ้ำ</td><td>success rate ≥ 97% บน test fixture ที่ 200–2000 lux, CCT 2700–6500K</td></tr>
+      <tr><td><code>G2</code></td><td>silhouette คมชัด ไม่มีเศษพื้นหลังติดมา</td><td>template: IoU = 1.0 กับ mask · freeform: ไม่มี leak ใน ≥ 95% ของ fixture</td></tr>
+      <tr><td><code>G3</code></td><td>จากกดสแกน → ปลาขึ้นจอ</td><td>p95 &lt; 3 วินาที (รวม moderation delay)</td></tr>
+      <tr><td><code>G4</code></td><td>ข้อมูลไม่หาย กู้คืนได้</td><td>restore ตู้ปลาทั้งวันจาก DB ได้ภายใน 1 นาที</td></tr>
+      <tr><td><code>G5</code></td><td>ทำงานต่อได้เมื่อ WAN ล่ม</td><td>ถอดสาย WAN แล้วยังรับสแกนและแสดงผลได้ครบ</td></tr>
+      <tr><td><code>G6</code></td><td>ภาพวาดอิสระเคลื่อนไหวได้ดูมีชีวิต</td><td>รูปทรงยาว (ปลา งู จรวด) ต้องบิดตัวตามแกนได้โดยไม่ต้องตั้งค่าเอง</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Non-Goals (v1)</h3>
+  <ul>
+    <li><strong>ไม่ทำ</strong> กระดาษที่ไม่มี fiducial marker — marker คือสิ่งที่ทำให้ G1 เป็นไปได้ทั้งสองโหมด</li>
+    <li><strong>ไม่ทำ</strong> user account สำหรับผู้เข้าร่วม — ใช้ <code>claim_code</code> บนกระดาษแทน</li>
+    <li><strong>ไม่ทำ</strong> การเชื่อมตู้ปลาข้ามสถานที่ — ออกแบบ schema เผื่อไว้แต่ไม่ build</li>
+    <li><strong>ไม่ทำ</strong> 3D rendering — v1 เป็น 2D mesh deformation</li>
+    <li><strong>ไม่ทำ</strong> mobile app — scan station เป็น web app บนเครื่องที่เราคุมเอง</li>
+    <li><strong>ไม่ทำ</strong> ML segmentation — เหตุผลอยู่ท้ายส่วน 05</li>
+  </ul>
+</section>
+
+<section id="modes">
+  <h2><span class="num">03</span><span>Capture modes</span></h2>
+  <p>ระบบรองรับสองโหมดผ่าน pipeline เดียวกัน แยกทางเฉพาะขั้นตอนหา silhouette เท่านั้น QR บนกระดาษเป็นตัวบอกว่าใบนี้เป็นโหมดไหน ไม่ต้องให้คนเลือกที่หน้าจอ</p>
+
+  <table>
+    <thead><tr><th style="width:26%">ประเด็น</th><th><span class="chip tmpl">TEMPLATE</span></th><th><span class="chip free">FREEFORM</span></th></tr></thead>
+    <tbody>
+      <tr><td>กระดาษ</td><td>ลายเส้นสัตว์น้ำพิมพ์ไว้ ระบายสีอย่างเดียว</td><td>กรอบเปล่า + ลูกศรบอกทิศหันหน้า</td></tr>
+      <tr><td>ที่มาของ silhouette</td><td>mask ที่เก็บไว้ล่วงหน้า</td><td>สกัดจากเส้นที่ผู้ใช้วาด</td></tr>
+      <tr><td>ความแน่นอนของรูปร่าง</td><td>100% ทุกครั้ง</td><td>ขึ้นกับว่าเส้นปิดหรือไม่ (มี fallback)</td></tr>
+      <tr><td>Animation rig</td><td>กำหนดไว้ล่วงหน้าใน <code>anim_profile</code></td><td>auto-rig จาก PCA (ส่วน 06)</td></tr>
+      <tr><td>เวลาประมวลผล</td><td>~250 ms</td><td>~450 ms</td></tr>
+      <tr><td>ความเสี่ยง moderation</td><td>ต่ำ</td><td>สูง — ต้องมีคนเฝ้าจอ</td></tr>
+      <tr><td>เหมาะกับ</td><td>เด็กเล็ก, ช่วงคนเยอะ, ต้องการความชัวร์</td><td>เด็กโต, workshop ที่มีพี่เลี้ยงดูแล</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note">
+    <span class="label">เหตุผลที่ต้องมีทั้งสองโหมด</span>
+    <p>โหมด template ให้ throughput และความแน่นอน ส่วนโหมด freeform คือสิ่งที่ทำให้กิจกรรมเป็น <em>การสร้างสรรค์</em> ไม่ใช่แค่การระบายสี ในทางเทคนิคทั้งสองใช้โครงเดียวกันเกือบทั้งหมด ต้นทุนเพิ่มจริงคือส่วน 06 เท่านั้น</p>
+  </div>
+</section>
+
+<section id="sheet">
+  <h2><span class="num">04</span><span>Sheet design</span></h2>
+  <p>กระดาษคือส่วนหนึ่งของระบบ ไม่ใช่แค่วัสดุสิ้นเปลือง องค์ประกอบทุกอย่างบนกระดาษมีหน้าที่ทางวิศวกรรม</p>
+
+<pre><code>A4 · 200 dpi canonical = 1654 × 2339 px
+
+┌──────────────────────────────────────────────┐
+│ [M0]                                   [M1]  │  ArUco 4×4_50, 15×15mm
+│                                              │
+│   ┌────────────────────────────────────┐     │
+│   │                                    │     │
+│   │   TEMPLATE: ลายเส้นสัตว์น้ำ          │     │  artwork region
+│   │   FREEFORM: กรอบเปล่า + ลูกศร  →     │     │  พิกัดคงที่ต่อ layout_version
+│   │                                    │     │
+│   └────────────────────────────────────┘     │
+│                                              │
+│  ██ ▓▓ ░░ ▒▒  ← calibration strip            │  K / 50% / white / cyan
+│                                              │
+│ [M3]      [QR: v1|T042|A7K3M2]         [M2]  │  layout|template|sheet_uid
+└──────────────────────────────────────────────┘</code></pre>
+
+  <table>
+    <thead><tr><th style="width:30%">องค์ประกอบ</th><th>หน้าที่</th></tr></thead>
+    <tbody>
+      <tr><td>ArUco marker × 4</td><td>หา homography → แก้ perspective ให้เป็นภาพตรงเสมอ ใช้ dictionary <code>DICT_4X4_50</code> id 0–3 ตามลำดับมุม</td></tr>
+      <tr><td>QR code</td><td>บอก layout version, template id และ <code>sheet_uid</code> ที่ไม่ซ้ำ ใช้กันสแกนซ้ำ</td></tr>
+      <tr><td>Calibration strip</td><td>4 แพตช์สำหรับแก้ white balance และ exposure จากสภาพแสงจริง</td></tr>
+      <tr><td>ลูกศรบอกทิศ <span class="chip free">FREEFORM</span></td><td>บอกให้วาดหันหน้าไปทางขวา — ง่ายและแม่นกว่าการเดาทิศด้วยอัลกอริทึมมาก</td></tr>
+    </tbody>
+  </table>
+
+  <div class="warn">
+    <span class="label">ข้อกำหนดการพิมพ์</span>
+    <p>ต้องพิมพ์ที่ 100% ห้าม “scale to fit” · เลเซอร์ปรินเตอร์ · กระดาษ 80–100 gsm <strong>ไม่มัน</strong> (กระดาษมันทำให้เกิด glare ที่แก้ไม่ได้) · ตรวจกระดาษล็อตแรกด้วย pipeline จริงก่อนสั่งพิมพ์จำนวนมาก</p>
+  </div>
+</section>
+
+<section id="pipeline">
+  <h2><span class="num">05</span><span>Scan pipeline</span></h2>
+  <p>Stage 1–6 ใช้ร่วมกันทั้งสองโหมด แล้วแยกทางที่ stage 7 ก่อนกลับมารวมที่ stage 8 ทุก stage ต้องเป็น pure function ที่เทสได้แยกจาก DB และ network</p>
+
+  <div class="pipeline">
+    <div class="stage">
+      <div class="sid">01</div>
+      <div class="sbody"><strong>Detect fiducials</strong><span><code>cv2.aruco.detectMarkers</code> หา marker ทั้ง 4 มุม</span><em>fail → E_MARKERS (ลอง fallback 2 รอบก่อน)</em></div>
+    </div>
+    <div class="stage">
+      <div class="sid">02</div>
+      <div class="sbody"><strong>Homography warp</strong><span>แปลงเป็น canonical A4 @ 200 dpi ตั้งแต่จุดนี้ทุกพิกัดคงที่และคำนวณล่วงหน้าได้หมด</span></div>
+    </div>
+    <div class="stage">
+      <div class="sid">03</div>
+      <div class="sbody"><strong>Decode QR</strong><span>ได้ layout version, mode, template id, sheet_uid</span><em>sheet_uid ซ้ำ → E_DUPLICATE</em></div>
+    </div>
+    <div class="stage">
+      <div class="sid">04</div>
+      <div class="sbody"><strong>Quality gates</strong><span>blur: variance of Laplacian &gt; 120 · glare: pixel ที่ L* &gt; 250 ในกรอบ &lt; 12% · tilt ก่อน warp &lt; 25°</span><em>fail → E_BLUR / E_GLARE พร้อมข้อความบอกวิธีแก้</em></div>
+    </div>
+    <div class="stage">
+      <div class="sid">05</div>
+      <div class="sbody"><strong>Illumination correction</strong><span>ประมาณ illumination field ด้วย morphological closing kernel ใหญ่ (≈ 1/8 ความกว้าง) บน L channel แล้วหารกลับ — แก้เงามือทับมุมและไฟส่องข้างเดียว</span></div>
+    </div>
+    <div class="stage">
+      <div class="sid">06</div>
+      <div class="sbody"><strong>White balance</strong><span>อ่าน calibration strip → <code>gain[c] = 255 / white[c]</code> ตรวจกับ gray patch เป็น sanity check — แก้ไฟวอร์มทำภาพออกส้ม / ไฟคูลทำออกฟ้า</span></div>
+    </div>
+
+    <p class="fork-head">— fork at stage 07 —</p>
+    <div class="fork">
+      <div class="branch tmpl">
+        <h5>TEMPLATE branch</h5>
+        <ol>
+          <li>โหลด <code>mask.png</code> ของ template จากพิกัด canonical</li>
+          <li>Crop ภาพด้วย mask → silhouette คมเป๊ะทุกครั้ง</li>
+          <li>Composite เส้นขอบสีดำของ template ทับด้านบนให้คมเหมือนต้นฉบับ</li>
+          <li>Coverage check: pixel ที่ไม่ใช่สีกระดาษใน mask &lt; 8% → <code>E_BLANK</code></li>
+        </ol>
+      </div>
+      <div class="branch free">
+        <h5>FREEFORM branch</h5>
+        <ol>
+          <li>Sauvola adaptive threshold (window 51, k=0.25) แยก ink ออกจากกระดาษ</li>
+          <li>Morphological closing 5px ปิดรอยเส้นขาดเล็ก ๆ</li>
+          <li><code>findContours</code> → เลือก connected component ที่ใหญ่ที่สุด → fill holes</li>
+          <li><strong>Leak guard:</strong> ถ้าพื้นที่ที่ fill ได้ &gt; 80% ของกรอบ ถือว่าเส้นไม่ปิด → fallback เป็น ink-only mode (alpha = เส้นที่วาด ไม่ fill ข้างใน) ซึ่งดูดีอยู่แล้วบนพื้นน้ำเข้ม</li>
+          <li>Coverage check: ink &lt; 2% ของกรอบ → <code>E_BLANK</code></li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="merge"><strong>08 · Post-process</strong> — bilateral filter เบา ๆ ลด noise · boost saturation +15% (สีเทียนซีดบนจอใหญ่) · สกัด dominant colors 3 สี ไว้ใช้ทำ particle trail และจัดกลุ่มฝูง</div>
+    <div class="merge" style="margin-top:6px"><strong>09 · Emit</strong> — <code>sprite.png</code> RGBA ตาม bounding box · <code>thumb.webp</code> 256px · <code>raw.jpg</code> เก็บไว้ debug และตอบคำร้องขอภาพ · <code>rig.json</code> <span class="chip free">FREEFORM</span></div>
+  </div>
+
+  <h3>Fallback เมื่อหา marker ไม่ครบ</h3>
+  <p>อย่า reject ทันที ลองอีก 2 รอบ: รอบ 2 เพิ่ม CLAHE บน L channel ก่อน detect · รอบ 3 ลอง adaptive threshold ก่อน detect ตัวเลขคาดการณ์คือกู้เคสที่รอบแรกพลาดได้ราว 60% แต่ <strong>ต้องยืนยันด้วย test fixture จริง ไม่ใช่เชื่อตัวเลขนี้</strong></p>
+
+  <h3>Test fixture (บังคับ ทำก่อนเขียน pipeline)</h3>
+  <p>สร้างชุดทดสอบ ≥ 200 ภาพ (แบ่ง template/freeform ครึ่งต่อครึ่ง) แล้วรันใน CI ทุกครั้งที่แก้ code วัด success rate และ silhouette IoU ครอบคลุม:</p>
+  <ul>
+    <li><strong>แสง:</strong> 200 / 500 / 1000 / 2000 lux</li>
+    <li><strong>อุณหภูมิสี:</strong> 2700K / 4000K / 6500K / แสงผสมหน้าต่าง</li>
+    <li><strong>เงา:</strong> เงามือทับ 1 มุม · เงาพาดกลางภาพ</li>
+    <li><strong>Glare:</strong> กระดาษมัน + ไฟส่องตรง</li>
+    <li><strong>มุมเอียง:</strong> 0° / 10° / 20° / 30°</li>
+    <li><strong>การวาด:</strong> เต็ม / บางส่วน / เลยเส้นเยอะ / ไม่วาดเลย / ปากกาเมจิกทะลุกระดาษ / <span class="chip free">FREEFORM</span> เส้นไม่ปิด</li>
+  </ul>
+
+  <h3>ทำไมไม่ใช้ ML segmentation</h3>
+  <table>
+    <thead><tr><th>เกณฑ์</th><th>วิธีในสเปคนี้</th><th>ML (rembg / SAM / U²-Net)</th></tr></thead>
+    <tbody>
+      <tr><td>เวลาประมวลผล</td><td>&lt; 20 ms</td><td>100–2000 ms</td></tr>
+      <tr><td>ต้องใช้ GPU</td><td>ไม่</td><td>มักต้อง</td></tr>
+      <tr><td>ความคงเส้นคงวา</td><td>deterministic เทสได้</td><td>แปรผันตามภาพ</td></tr>
+      <tr><td>Debug เมื่อพัง</td><td>ตรงไปตรงมา</td><td>ยาก</td></tr>
+      <tr><td>รองรับกระดาษไม่มี marker</td><td>ไม่</td><td>ได้</td></tr>
+    </tbody>
+  </table>
+  <p>ML คุ้มก็ต่อเมื่อเลิกใช้ marker ซึ่งอยู่ใน non-goals ถ้าอนาคตต้องรองรับกระดาษเปล่าจริง ๆ ให้เพิ่มเป็น stage 7 สาขาที่สาม ไม่ใช่รื้อทั้ง pipeline</p>
+</section>
+
+<section id="rig">
+  <h2><span class="num">06</span><span>Auto-rig <span class="chip free">FREEFORM</span></span></h2>
+  <p>ปัญหาคือเรารู้แค่ silhouette ไม่รู้ว่าหัวอยู่ไหน หางอยู่ไหน วิธีแก้ที่คุ้มค่าที่สุดคือ PCA + bone chain + sine deformation ซึ่งทำงานได้กับรูปทรงยาวแทบทุกแบบโดยไม่ต้องตั้งค่าเอง</p>
+
+<pre><code><span class="cm"># pipeline/rig.py</span>
+<span class="kw">def</span> auto_rig(mask: np.ndarray, bones: int = <span class="st">5</span>) -> dict:
+    <span class="st">"""สร้าง rig จาก silhouette โดยไม่ต้องรู้ว่าเป็นสัตว์อะไร"""</span>
+    ys, xs = np.nonzero(mask)
+    pts = np.column_stack([xs, ys]).astype(np.float32)
+
+    <span class="cm"># 1. PCA หาแกนหลักของรูปทรง</span>
+    mean, eigvec, eigval = cv2.PCACompute2(pts, mean=<span class="kw">None</span>)
+    axis      = eigvec[<span class="st">0</span>]                       <span class="cm"># แกนยาว</span>
+    angle     = float(np.arctan2(axis[<span class="st">1</span>], axis[<span class="st">0</span>]))
+    elongation = float(np.sqrt(eigval[<span class="st">0</span>] / max(eigval[<span class="st">1</span>], <span class="st">1e-6</span>)))
+
+    <span class="cm"># 2. หมุนให้แกนยาวนอนแนวนอน แล้ว normalize ทิศตามลูกศรบนกระดาษ</span>
+    <span class="cm">#    (ลูกศรบอกให้วาดหันขวา จึงไม่ต้องเดาหัว/หาง)</span>
+
+    <span class="cm"># 3. วาง bone เท่า ๆ กันตามแกนยาว</span>
+    length = projected_length(pts, mean, axis)
+    joints = [mean + axis * (t - <span class="st">0.5</span>) * length
+              <span class="kw">for</span> t <span class="kw">in</span> np.linspace(<span class="st">0</span>, <span class="st">1</span>, bones + <span class="st">1</span>)]
+
+    <span class="cm"># 4. elongation ต่ำ (&lt; 1.4) = รูปทรงกลม เช่น แมงกะพรุน ปลาปักเป้า</span>
+    <span class="cm">#    ให้ใช้ pulse animation แทน undulate</span>
+    profile = <span class="st">"undulate"</span> <span class="kw">if</span> elongation &gt;= <span class="st">1.4</span> <span class="kw">else</span> <span class="st">"pulse"</span>
+
+    <span class="kw">return</span> {
+        <span class="st">"version"</span>: <span class="st">1</span>,
+        <span class="st">"profile"</span>: profile,
+        <span class="st">"angle"</span>: angle,
+        <span class="st">"elongation"</span>: elongation,
+        <span class="st">"joints"</span>: [[float(j[<span class="st">0</span>]), float(j[<span class="st">1</span>])] <span class="kw">for</span> j <span class="kw">in</span> joints],
+        <span class="st">"amplitude"</span>: clamp(<span class="st">0.05</span> * elongation, <span class="st">0.04</span>, <span class="st">0.16</span>),
+    }</code></pre>
+
+  <p>ฝั่งจอรับ <code>rig.json</code> ไปทำ mesh deformation: สร้าง grid mesh บน sprite แล้วขยับ vertex ตาม bone ที่ใกล้ที่สุด ด้วย sine wave ที่ phase หน่วงเพิ่มขึ้นตามระยะจากหัว — นี่คือสิ่งที่ทำให้ดูเหมือนว่ายจริงแทนที่จะเป็นภาพนิ่งเลื่อนไปมา</p>
+
+  <table>
+    <thead><tr><th style="width:22%">profile</th><th>เงื่อนไข</th><th>พฤติกรรม</th></tr></thead>
+    <tbody>
+      <tr><td><code>undulate</code></td><td>elongation ≥ 1.4</td><td>บิดตัวเป็นคลื่นตามแกนยาว phase หน่วงจากหัวไปหาง</td></tr>
+      <tr><td><code>pulse</code></td><td>elongation &lt; 1.4</td><td>ขยาย/หดเป็นจังหวะ เหมาะกับรูปทรงกลม</td></tr>
+      <tr><td><code>drift</code></td><td>fallback เมื่อ rig ล้มเหลว</td><td>เลื่อน + โยกขึ้นลงอย่างเดียว ไม่ deform</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note">
+    <span class="label">Degradation ที่ยอมรับได้</span>
+    <p>ถ้า auto-rig ล้มเหลวด้วยเหตุใดก็ตาม ให้ตกไป <code>drift</code> เสมอ ห้าม reject การสแกน ปลาที่เลื่อนเฉย ๆ ยังดีกว่าปลาที่ไม่ขึ้นจอ</p>
+  </div>
+</section>
+
+<section id="data">
+  <h2><span class="num">07</span><span>Data model</span></h2>
+  <p>PostgreSQL 16 ไฟล์ภาพเก็บใน object storage เท่านั้น DB เก็บแค่ URI เพราะตาราง <code>creatures</code> ถูก query ทุกไม่กี่วินาทีจากจอ ต้องเล็กและเร็ว</p>
+
+<pre><code><span class="cm">-- ── Templates ────────────────────────────────────────────</span>
+<span class="kw">CREATE TYPE</span> capture_mode <span class="kw">AS ENUM</span> (<span class="st">'template'</span>, <span class="st">'freeform'</span>);
+
+<span class="kw">CREATE TABLE</span> templates (
+  id             <span class="kw">UUID PRIMARY KEY DEFAULT</span> gen_random_uuid(),
+  code           <span class="kw">TEXT UNIQUE NOT NULL</span>,          <span class="cm">-- 'T042'</span>
+  mode           capture_mode <span class="kw">NOT NULL</span>,
+  name           <span class="kw">TEXT NOT NULL</span>,                  <span class="cm">-- 'ปลาการ์ตูน'</span>
+  species_group  <span class="kw">TEXT NOT NULL</span>,                  <span class="cm">-- ใช้จัดฝูง</span>
+  layout_version <span class="kw">INT  NOT NULL DEFAULT</span> <span class="st">1</span>,
+  mask_uri       <span class="kw">TEXT</span>,                           <span class="cm">-- NULL เมื่อ mode='freeform'</span>
+  outline_uri    <span class="kw">TEXT</span>,
+  artwork_bbox   <span class="kw">JSONB NOT NULL</span>,                 <span class="cm">-- {x,y,w,h} พิกัด canonical</span>
+  anim_profile   <span class="kw">JSONB NOT NULL</span>,
+  is_active      <span class="kw">BOOLEAN NOT NULL DEFAULT</span> <span class="kw">true</span>,
+  created_at     <span class="kw">TIMESTAMPTZ NOT NULL DEFAULT</span> now(),
+  <span class="kw">CONSTRAINT</span> mask_required_for_template
+    <span class="kw">CHECK</span> (mode &lt;&gt; <span class="st">'template'</span> <span class="kw">OR</span> mask_uri <span class="kw">IS NOT NULL</span>)
+);
+
+<span class="cm">-- ── Venues &amp; stations ────────────────────────────────────</span>
+<span class="kw">CREATE TABLE</span> venues (
+  id             <span class="kw">UUID PRIMARY KEY DEFAULT</span> gen_random_uuid(),
+  name           <span class="kw">TEXT NOT NULL</span>,
+  timezone       <span class="kw">TEXT NOT NULL DEFAULT</span> <span class="st">'Asia/Bangkok'</span>,
+  capacity       <span class="kw">INT  NOT NULL DEFAULT</span> <span class="st">300</span>,     <span class="cm">-- ปลาสูงสุดบนจอ</span>
+  moderation_delay_ms <span class="kw">INT NOT NULL DEFAULT</span> <span class="st">4000</span>,
+  retention_days <span class="kw">INT  NOT NULL DEFAULT</span> <span class="st">30</span>,
+  created_at     <span class="kw">TIMESTAMPTZ NOT NULL DEFAULT</span> now()
+);
+
+<span class="kw">CREATE TABLE</span> stations (
+  id           <span class="kw">UUID PRIMARY KEY DEFAULT</span> gen_random_uuid(),
+  venue_id     <span class="kw">UUID NOT NULL REFERENCES</span> venues(id) <span class="kw">ON DELETE CASCADE</span>,
+  label        <span class="kw">TEXT NOT NULL</span>,
+  api_key_hash <span class="kw">TEXT NOT NULL</span>,
+  last_seen_at <span class="kw">TIMESTAMPTZ</span>
+);
+
+<span class="cm">-- ── Creatures ────────────────────────────────────────────</span>
+<span class="kw">CREATE TYPE</span> creature_status <span class="kw">AS ENUM</span>
+  (<span class="st">'processing'</span>, <span class="st">'pending_review'</span>, <span class="st">'active'</span>, <span class="st">'rejected'</span>, <span class="st">'hidden'</span>, <span class="st">'expired'</span>);
+
+<span class="kw">CREATE TABLE</span> creatures (
+  id              <span class="kw">UUID PRIMARY KEY DEFAULT</span> gen_random_uuid(),
+  venue_id        <span class="kw">UUID NOT NULL REFERENCES</span> venues(id) <span class="kw">ON DELETE CASCADE</span>,
+  template_id     <span class="kw">UUID NOT NULL REFERENCES</span> templates(id),
+  mode            capture_mode <span class="kw">NOT NULL</span>,
+  sheet_uid       <span class="kw">TEXT NOT NULL</span>,
+  status          creature_status <span class="kw">NOT NULL DEFAULT</span> <span class="st">'processing'</span>,
+  sprite_uri      <span class="kw">TEXT</span>,
+  thumb_uri       <span class="kw">TEXT</span>,
+  raw_uri         <span class="kw">TEXT</span>,
+  sprite_w        <span class="kw">INT</span>,
+  sprite_h        <span class="kw">INT</span>,
+  rig             <span class="kw">JSONB</span>,                          <span class="cm">-- ผลจาก auto_rig()</span>
+  dominant_colors <span class="kw">JSONB</span>,                          <span class="cm">-- ['#ff8a5b', ...]</span>
+  quality         <span class="kw">JSONB</span>,                          <span class="cm">-- {blur, glare, coverage}</span>
+  nickname        <span class="kw">TEXT</span>,
+  claim_code      <span class="kw">TEXT UNIQUE</span>,                    <span class="cm">-- 6 หลัก</span>
+  created_at      <span class="kw">TIMESTAMPTZ NOT NULL DEFAULT</span> now(),
+  expires_at      <span class="kw">TIMESTAMPTZ NOT NULL</span>,
+  <span class="kw">UNIQUE</span> (venue_id, sheet_uid)
+);
+
+<span class="kw">CREATE INDEX</span> idx_creatures_wall
+  <span class="kw">ON</span> creatures (venue_id, status, created_at <span class="kw">DESC</span>);
+<span class="kw">CREATE INDEX</span> idx_creatures_expiry
+  <span class="kw">ON</span> creatures (expires_at) <span class="kw">WHERE</span> status = <span class="st">'active'</span>;
+
+<span class="cm">-- ── Scan events: audit + วิเคราะห์คุณภาพหน้างาน ───────────</span>
+<span class="kw">CREATE TABLE</span> scan_events (
+  id          <span class="kw">BIGSERIAL PRIMARY KEY</span>,
+  creature_id <span class="kw">UUID REFERENCES</span> creatures(id) <span class="kw">ON DELETE SET NULL</span>,
+  station_id  <span class="kw">UUID REFERENCES</span> stations(id),
+  mode        capture_mode,
+  outcome     <span class="kw">TEXT NOT NULL</span>,   <span class="cm">-- 'ok' | 'E_MARKERS' | 'E_BLUR' | ...</span>
+  attempt     <span class="kw">INT  NOT NULL DEFAULT</span> <span class="st">1</span>,
+  duration_ms <span class="kw">INT</span>,
+  meta        <span class="kw">JSONB</span>,
+  created_at  <span class="kw">TIMESTAMPTZ NOT NULL DEFAULT</span> now()
+);
+
+<span class="kw">CREATE INDEX</span> idx_scan_events_analysis
+  <span class="kw">ON</span> scan_events (created_at <span class="kw">DESC</span>, outcome);</code></pre>
+
+  <div class="note">
+    <span class="label">ทำไมแยก scan_events</span>
+    <p>ระหว่างงานเราต้องรู้ว่าสแกนพลาดด้วยสาเหตุอะไรบ่อยที่สุด เพื่อไปปรับไฟหรือปรับ threshold ได้ทัน ถ้าเก็บรวมใน <code>creatures</code> จะเห็นแค่เคสที่สำเร็จ ซึ่งไม่มีประโยชน์ตอนแก้ปัญหาหน้างาน</p>
+  </div>
+</section>
+
+<section id="api">
+  <h2><span class="num">08</span><span>FastAPI service</span></h2>
+
+  <h3>Endpoints</h3>
+  <table>
+    <thead><tr><th style="width:66px">Method</th><th style="width:30%">Path</th><th>คำอธิบาย</th><th style="width:14%">Auth</th></tr></thead>
+    <tbody>
+      <tr><td><code>POST</code></td><td><code>/v1/scans</code></td><td>อัปโหลดภาพ → คืน <code>scan_id</code> ทันที (202)</td><td>station</td></tr>
+      <tr><td><code>GET</code></td><td><code>/v1/scans/{id}</code></td><td>สถานะ + ผลลัพธ์ หรือ error code</td><td>station</td></tr>
+      <tr><td><code>GET</code></td><td><code>/v1/creatures</code></td><td>ดึงปลาสำหรับจอ <code>?venue_id=&amp;since=&amp;limit=</code></td><td>display</td></tr>
+      <tr><td><code>PATCH</code></td><td><code>/v1/creatures/{id}</code></td><td>อนุมัติ / ซ่อน / ตั้งชื่อ</td><td>admin</td></tr>
+      <tr><td><code>GET</code></td><td><code>/v1/claim/{code}</code></td><td>ผู้ปกครองดู/ดาวน์โหลดภาพ</td><td>public + rate limit</td></tr>
+      <tr><td><code>GET</code></td><td><code>/v1/templates</code></td><td>รายการ template ที่ active</td><td>station</td></tr>
+      <tr><td><code>WS</code></td><td><code>/v1/ws/display/{venue_id}</code></td><td>push ปลาใหม่แบบ realtime</td><td>display</td></tr>
+      <tr><td><code>WS</code></td><td><code>/v1/ws/moderate/{venue_id}</code></td><td>คิว pending_review สำหรับทีมงาน</td><td>admin</td></tr>
+      <tr><td><code>GET</code></td><td><code>/healthz</code> <code>/readyz</code> <code>/metrics</code></td><td>ops</td><td>—</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note">
+    <span class="label">ทำไม 202 ไม่ใช่ 200</span>
+    <p>Pipeline ใช้เวลา 250–450 ms ถ้า block ไว้ scan station จะค้างและ throughput ตก ให้ตอบทันทีแล้วให้ station poll <code>/v1/scans/{id}</code> ทุก 400 ms หรือฟัง event ผ่าน WebSocket</p>
+  </div>
+
+<pre><code><span class="cm"># routers/scans.py</span>
+router = APIRouter(prefix=<span class="st">"/v1/scans"</span>, tags=[<span class="st">"scans"</span>])
+MAX_UPLOAD_BYTES = <span class="st">12</span> * <span class="st">1024</span> * <span class="st">1024</span>
+
+<span class="kw">@router.post</span>(<span class="st">""</span>, status_code=<span class="st">202</span>, response_model=ScanAccepted)
+<span class="kw">async def</span> create_scan(
+    background: BackgroundTasks,
+    image: UploadFile = File(...),
+    station: Station = Depends(require_station),
+):
+    <span class="kw">if</span> image.content_type <span class="kw">not in</span> {<span class="st">"image/jpeg"</span>, <span class="st">"image/png"</span>}:
+        <span class="kw">raise</span> HTTPException(<span class="st">415</span>, <span class="st">"รองรับเฉพาะ JPEG หรือ PNG"</span>)
+
+    payload = <span class="kw">await</span> image.read()
+    <span class="kw">if</span> len(payload) &gt; MAX_UPLOAD_BYTES:
+        <span class="kw">raise</span> HTTPException(<span class="st">413</span>, <span class="st">"ไฟล์ใหญ่เกิน 12 MB"</span>)
+
+    scan_id = uuid4()
+    raw_key = <span class="st">f"raw/{station.venue_id}/{scan_id}.jpg"</span>
+    <span class="kw">await</span> storage.put(raw_key, payload, content_type=image.content_type)
+
+    background.add_task(run_pipeline, scan_id, raw_key, station.id, station.venue_id)
+    <span class="kw">return</span> ScanAccepted(scan_id=scan_id, status=<span class="st">"processing"</span>)</code></pre>
+
+<pre><code><span class="cm"># pipeline/runner.py</span>
+CPU_POOL = ProcessPoolExecutor(max_workers=os.cpu_count() - <span class="st">1</span>)
+
+<span class="kw">async def</span> run_pipeline(scan_id, raw_key, station_id, venue_id):
+    started, outcome, creature = time.perf_counter(), <span class="st">"ok"</span>, <span class="kw">None</span>
+    <span class="kw">try</span>:
+        raw = <span class="kw">await</span> storage.get(raw_key)
+
+        <span class="cm"># งาน CPU-bound ต้องออกจาก event loop เสมอ</span>
+        result = <span class="kw">await</span> asyncio.get_running_loop().run_in_executor(
+            CPU_POOL, process_sheet, raw
+        )
+
+        creature = <span class="kw">await</span> persist_creature(result, venue_id, raw_key)
+        <span class="kw">if</span> venue.moderation_delay_ms &gt; <span class="st">0</span>:
+            <span class="kw">await</span> events.publish(venue_id, <span class="st">"creature.pending"</span>, creature.public_dict())
+        <span class="kw">else</span>:
+            <span class="kw">await</span> events.publish(venue_id, <span class="st">"creature.created"</span>, creature.public_dict())
+
+    <span class="kw">except</span> PipelineError <span class="kw">as</span> exc:
+        outcome = exc.code            <span class="cm"># E_MARKERS / E_BLUR / E_BLANK / ...</span>
+    <span class="kw">except</span> Exception:
+        outcome = <span class="st">"E_INTERNAL"</span>
+        logger.exception(<span class="st">"pipeline failed"</span>, extra={<span class="st">"scan_id"</span>: str(scan_id)})
+    <span class="kw">finally</span>:
+        <span class="kw">await</span> record_scan_event(
+            scan_id, creature, station_id, outcome,
+            duration_ms=int((time.perf_counter() - started) * <span class="st">1000</span>),
+        )</code></pre>
+
+  <div class="warn">
+    <span class="label">จุดที่พลาดกันบ่อยที่สุด</span>
+    <p>OpenCV เป็นงาน CPU-bound แบบ blocking ถ้าเรียกตรง ๆ ใน async endpoint จะบล็อก event loop ทำให้ WebSocket ของจอกระตุกทั้งงาน ต้องโยนเข้า <code>ProcessPoolExecutor</code> (ไม่ใช่ Thread เพราะติด GIL) และจำกัด worker ตามจำนวน core จริง</p>
+  </div>
+
+  <h3>Error codes</h3>
+  <table>
+    <thead><tr><th style="width:24%">Code</th><th>ข้อความที่แสดงที่ scan station</th></tr></thead>
+    <tbody>
+      <tr><td><code>E_MARKERS</code></td><td>วางกระดาษให้เห็นครบทั้ง 4 มุมนะ</td></tr>
+      <tr><td><code>E_BLUR</code></td><td>ภาพเบลอ ถือกระดาษให้นิ่งแล้วลองใหม่</td></tr>
+      <tr><td><code>E_GLARE</code></td><td>มีแสงสะท้อน ขยับกระดาษเล็กน้อยแล้วลองใหม่</td></tr>
+      <tr><td><code>E_BLANK</code></td><td>ยังไม่ได้ระบายสีเลย ลองระบายเพิ่มอีกนิด</td></tr>
+      <tr><td><code>E_DUPLICATE</code></td><td>กระดาษใบนี้สแกนไปแล้ว ไปรับใบใหม่ได้เลย</td></tr>
+      <tr><td><code>E_INTERNAL</code></td><td>ระบบมีปัญหา เรียกพี่ ๆ ทีมงานได้เลย</td></tr>
+    </tbody>
+  </table>
+  <p>ทุกข้อความต้องบอก <strong>วิธีแก้</strong> ไม่ใช่แค่บอกว่าพัง ผู้ใช้คือเด็ก ให้ใช้ภาษาที่เด็กอ่านเองได้</p>
+</section>
+
+<section id="display">
+  <h2><span class="num">09</span><span>Display client</span></h2>
+
+  <h3>Realtime protocol</h3>
+  <p>Event types: <code>snapshot</code> · <code>creature.pending</code> · <code>creature.created</code> · <code>creature.hidden</code> · <code>wall.reset</code></p>
+
+<pre><code><span class="cm"># routers/display.py</span>
+<span class="kw">@router.websocket</span>(<span class="st">"/v1/ws/display/{venue_id}"</span>)
+<span class="kw">async def</span> display_socket(ws: WebSocket, venue_id: UUID, key: str = Query(...)):
+    <span class="kw">await</span> verify_display_key(venue_id, key)
+    <span class="kw">await</span> ws.accept()
+
+    <span class="cm"># จอที่เพิ่งเปิดหรือ reconnect ต้องไม่ว่างเปล่า</span>
+    <span class="kw">await</span> ws.send_json({
+        <span class="st">"type"</span>: <span class="st">"snapshot"</span>,
+        <span class="st">"creatures"</span>: <span class="kw">await</span> active_creatures(venue_id),
+    })
+
+    queue = events.subscribe(venue_id)
+    <span class="kw">try</span>:
+        <span class="kw">while True</span>:
+            <span class="kw">await</span> ws.send_json(<span class="kw">await</span> queue.get())
+    <span class="kw">except</span> WebSocketDisconnect:
+        events.unsubscribe(venue_id, queue)</code></pre>
+
+  <p>จอต้อง reconnect อัตโนมัติพร้อม exponential backoff และดึง <code>snapshot</code> ใหม่ทุกครั้ง สมมติฐานคือ<strong>จอจะหลุดระหว่างงานแน่นอน</strong> ต้องกู้เองได้โดยไม่มีคนไปกดอะไร</p>
+
+  <h3>Rendering · React + TypeScript</h3>
+  <p>ทั้งจอแสดงผลและ scan station เป็น React 19 + TypeScript strict mode + Vite แต่<strong>ห้ามให้ React แตะ render loop</strong> — React คุมแค่ shell, สถานะการเชื่อมต่อ, และ overlay ส่วน PixiJS คุมฉากทั้งหมด</p>
+
+  <div class="warn">
+    <span class="label">กับดักที่ 1 · state ของฉากห้ามอยู่ใน useState</span>
+    <p>ถ้าเก็บ 300 creatures ไว้ใน <code>useState</code> แล้วอัปเดตทุกเฟรม React จะ re-render ทั้ง tree 60 ครั้งต่อวินาทีจนเฟรมเรตพัง <strong>ให้เก็บ state ของฉากไว้ใน <code>useRef</code> ซึ่งอยู่นอกวงจร render</strong> แล้ว sync กลับเข้า React เฉพาะค่าที่ต้องแสดงบน UI (จำนวนตัว, สถานะ WS) โดย throttle ที่ 2 Hz</p>
+  </div>
+
+  <div class="warn">
+    <span class="label">กับดักที่ 2 · StrictMode เรียก effect สองรอบ</span>
+    <p>React 19 ใน dev mode รัน <code>useEffect</code> สองครั้งโดยตั้งใจ ถ้าเขียน cleanup ไม่ครบจะได้ PixiJS <code>Application</code> สองตัวซ้อนกัน และ WebSocket สองเส้น อาการคือปลาขึ้นจอซ้ำทุกตัวและเฟรมเรตครึ่งเดียว <strong>ทุก effect ที่สร้าง resource ต้องมี cleanup ที่ทำลายมันจริง ๆ</strong> และต้องทดสอบภายใต้ StrictMode เสมอ อย่าปิดมันเพื่อเลี่ยงปัญหา เพราะ production ก็จะเจอตอน remount อยู่ดี</p>
+  </div>
+
+<pre><code><span class="cm">// display/src/hooks/useAquarium.ts</span>
+<span class="kw">export function</span> useAquarium(canvasRef: RefObject&lt;HTMLCanvasElement | <span class="kw">null</span>&gt;) {
+  <span class="cm">// ── ส่วนที่ React ไม่แตะ อยู่นอกวงจร render ────────────</span>
+  <span class="kw">const</span> appRef   = useRef&lt;Application | <span class="kw">null</span>&gt;(<span class="kw">null</span>)
+  <span class="kw">const</span> sceneRef = useRef(<span class="kw">new</span> Map&lt;string, Swimmer&gt;())
+
+  <span class="cm">// ── ส่วนที่ UI ใช้แสดงผล อัปเดตแค่ 2 ครั้ง/วินาที ──────</span>
+  <span class="kw">const</span> [population, setPopulation] = useState(<span class="st">0</span>)
+
+  useEffect(() =&gt; {
+    <span class="kw">let</span> cancelled = <span class="kw">false</span>
+    <span class="kw">const</span> app = <span class="kw">new</span> Application()
+
+    app.init({ canvas: canvasRef.current!, resizeTo: window,
+               antialias: <span class="kw">true</span>, powerPreference: <span class="st">'high-performance'</span> })
+       .then(() =&gt; {
+         <span class="cm">// StrictMode อาจ unmount ก่อน init เสร็จ — ต้องเช็ค</span>
+         <span class="kw">if</span> (cancelled) { app.destroy(<span class="kw">true</span>, { children: <span class="kw">true</span> }); <span class="kw">return</span> }
+         appRef.current = app
+         app.ticker.add(({ deltaMS }) =&gt; {
+           <span class="kw">for</span> (<span class="kw">const</span> s <span class="kw">of</span> sceneRef.current.values()) s.update(deltaMS)
+         })
+       })
+
+    <span class="kw">const</span> id = setInterval(() =&gt; setPopulation(sceneRef.current.size), <span class="st">500</span>)
+
+    <span class="kw">return</span> () =&gt; {                <span class="cm">// cleanup ต้องทำลายทุกอย่างจริง ๆ</span>
+      cancelled = <span class="kw">true</span>
+      clearInterval(id)
+      appRef.current?.destroy(<span class="kw">true</span>, { children: <span class="kw">true</span> })
+      appRef.current = <span class="kw">null</span>
+      sceneRef.current.clear()
+    }
+  }, [])                          <span class="cm">// mount ครั้งเดียว canvasRef ไม่ใช่ dependency</span>
+
+  <span class="kw">return</span> { population, addCreature, removeCreature }
+}</code></pre>
+
+  <table>
+    <thead><tr><th style="width:30%">ชั้น</th><th>ความรับผิดชอบ</th></tr></thead>
+    <tbody>
+      <tr><td>React component</td><td>Shell, overlay สถานะ, ป้ายชื่องาน, หน้าจอ error — re-render นาน ๆ ครั้ง</td></tr>
+      <tr><td><code>useAquarium()</code></td><td>วงจรชีวิต PixiJS Application, ticker, การเพิ่ม/ลบตัวละคร</td></tr>
+      <tr><td><code>useDisplaySocket()</code></td><td>WebSocket + exponential backoff + ดึง snapshot ใหม่ทุกครั้งที่ reconnect</td></tr>
+      <tr><td><code>Swimmer</code> class</td><td>Mesh deformation ตาม <code>rig</code>, boids, การว่ายออกนอกจอ — TypeScript ธรรมดา ไม่พึ่ง React</td></tr>
+      <tr><td>Zustand store</td><td>เฉพาะ venue config และ moderation queue ซึ่งเปลี่ยนไม่บ่อย · อ่านจาก ticker ด้วย <code>store.getState()</code> ได้โดยไม่ trigger re-render</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note">
+    <span class="label">ทำไม Zustand ไม่ใช่ Redux หรือ Context</span>
+    <p>Context ทำให้ทุก consumer re-render เมื่อค่าเปลี่ยน ซึ่งอันตรายกับหน้าจอที่มี canvas อยู่ ส่วน Zustand อ่าน state จากนอก React ได้ผ่าน <code>getState()</code> — จำเป็นเพราะ PixiJS ticker ต้องอ่าน config โดยไม่ผูกกับ render cycle</p>
+  </div>
+
+  <h4>รายละเอียดการ render</h4>
+  <ul>
+    <li>WebGL ผ่าน PixiJS 8 — Canvas 2D ไม่พอเมื่อมี mesh deformation 300 ตัว</li>
+    <li>Sprite ที่มี <code>rig</code> ใช้ <code>MeshPlane</code> แล้วขยับ vertex ตาม bone ที่ใกล้ที่สุด</li>
+    <li>Sprite ที่ไม่มี rig หรือ profile เป็น <code>drift</code> ใช้ <code>Sprite</code> ธรรมดา ประหยัดกว่ามาก</li>
+    <li>จัดฝูงจาก <code>species_group</code> + <code>dominant_colors</code> ด้วย boids แบบเบา (separation, alignment, cohesion)</li>
+    <li>Preload texture ให้เสร็จก่อนปล่อยเข้าฉาก ไม่งั้นจะเห็นปลาโผล่มาแบบกระตุก</li>
+  </ul>
+
+  <h4>Types ที่ใช้ร่วมกันทั้ง frontend</h4>
+<pre><code><span class="cm">// shared/types.ts — generate จาก OpenAPI schema ของ FastAPI ด้วย openapi-typescript</span>
+<span class="kw">export type</span> CaptureMode = <span class="st">'template'</span> | <span class="st">'freeform'</span>
+<span class="kw">export type</span> RigProfile = <span class="st">'undulate'</span> | <span class="st">'pulse'</span> | <span class="st">'drift'</span>
+
+<span class="kw">export interface</span> Rig {
+  version: <span class="st">1</span>
+  profile: RigProfile
+  angle: number
+  elongation: number
+  joints: [number, number][]
+  amplitude: number
+}
+
+<span class="kw">export interface</span> Creature {
+  id: string
+  mode: CaptureMode
+  spriteUri: string
+  spriteW: number
+  spriteH: number
+  rig: Rig | <span class="kw">null</span>
+  dominantColors: string[]
+  speciesGroup: string
+  createdAt: string
+}
+
+<span class="kw">export type</span> DisplayEvent =
+  | { type: <span class="st">'snapshot'</span>;          creatures: Creature[] }
+  | { type: <span class="st">'creature.pending'</span>;  creature: Creature }
+  | { type: <span class="st">'creature.created'</span>;  creature: Creature }
+  | { type: <span class="st">'creature.hidden'</span>;   id: string }
+  | { type: <span class="st">'wall.reset'</span> }</code></pre>
+  <p>Discriminated union ทำให้ <code>switch (evt.type)</code> ได้ exhaustiveness check ฟรี ถ้าเพิ่ม event ใหม่แล้วลืมจัดการ TypeScript จะฟ้องทันที</p>
+
+  <h4>Scan station</h4>
+  <p>React เหมือนกัน หน้าจอเดียว state machine 5 สถานะ: <code>idle → capturing → uploading → processing → result</code> ใช้ <code>useReducer</code> ไม่ใช่ <code>useState</code> หลายตัว เพราะสถานะเหล่านี้ต้องเปลี่ยนพร้อมกันเป็นชุด</p>
+  <p>ห่อ <code>getUserMedia</code> ไว้ใน <code>useMediaStream()</code> ที่มี cleanup เรียก <code>track.stop()</code> ทุก track เสมอ — <strong>กล้องที่ไม่ถูกปิดคือสาเหตุที่ station ค้างหลังใช้งานไปหลายชั่วโมง</strong> และภายใต้ StrictMode ปัญหานี้จะโผล่ตั้งแต่ dev ถ้าเขียน cleanup ถูก</p>
+
+  <h3>Capacity</h3>
+  <p>เมื่อถึง <code>venues.capacity</code> ให้ปลาที่เก่าที่สุด<strong>ว่ายออกนอกจอ</strong>แล้วเปลี่ยนสถานะเป็น <code>expired</code> แทนที่จะยัดต่อจนเฟรมเรตตก ปลายังอยู่ใน DB และเรียกดูผ่าน <code>claim_code</code> ได้ตามปกติ</p>
+</section>
+
+<section id="safety">
+  <h2><span class="num">10</span><span>Moderation &amp; privacy</span></h2>
+  <div class="warn">
+    <span class="label">นี่คือความเสี่ยงหลักของโหมด freeform</span>
+    <p>วาดอิสระแปลว่าวาดอะไรก็ได้ และนี่คือจอสาธารณะที่มีเด็กดูอยู่ ปัญหานี้แก้ด้วยเทคนิคไม่ได้ ต้องแก้ด้วยกระบวนการ</p>
+  </div>
+
+  <h3>Moderation flow</h3>
+  <ol>
+    <li>Freeform ทุกใบเข้าสถานะ <code>pending_review</code> ก่อน ไม่ขึ้นจอทันที</li>
+    <li>ทีมงานเห็น thumbnail บนหน้าจอ moderation (แท็บเล็ตข้างจอ) พร้อมปุ่มอนุมัติ/ปฏิเสธ</li>
+    <li>ถ้าไม่มีใครกดภายใน <code>moderation_delay_ms</code> (default 4000) → auto-approve</li>
+    <li>ปุ่มซ่อนต้องทำงานได้ภายใน 5 วินาที และซ่อนจากทุกจอพร้อมกัน</li>
+    <li>โหมด template ข้ามขั้นตอนนี้ได้ ตั้ง <code>moderation_delay_ms = 0</code></li>
+  </ol>
+  <p>Auto-approve คือการแลกที่ตั้งใจ: ถ้าบังคับให้กดทุกใบ คิวจะตันตอนคนเยอะและประสบการณ์พัง 4 วินาทีพอให้คนที่เฝ้าจอเห็นและกดปฏิเสธทัน ถ้างานมีความเสี่ยงสูงเป็นพิเศษให้ตั้งเป็น <code>-1</code> = ต้องกดอนุมัติทุกใบ</p>
+
+  <h3>Privacy</h3>
+  <ul>
+    <li>เก็บ<strong>เฉพาะภาพวาดบนกระดาษ</strong> — ตั้งมุมกล้อง/สแกนเนอร์ไม่ให้ติดใบหน้าหรือมือ</li>
+    <li>ไม่เก็บชื่อจริง อายุ หรือข้อมูลติดต่อที่ station</li>
+    <li><code>claim_code</code> เป็นทางเดียวในการเรียกดูภาพภายหลัง ต้องมี rate limit และหมดอายุตาม <code>retention_days</code></li>
+    <li>ลบ <code>raw.jpg</code> อัตโนมัติเมื่อพ้น retention ด้วย cron job</li>
+    <li>ป้ายที่หน้างานต้องแจ้งชัดว่าภาพจะถูกฉายบนจอสาธารณะและเก็บไว้กี่วัน</li>
+  </ul>
+</section>
+
+<section id="nfr">
+  <h2><span class="num">11</span><span>Non-functional requirements</span></h2>
+  <table>
+    <thead><tr><th style="width:24%">ด้าน</th><th>เป้าหมาย</th></tr></thead>
+    <tbody>
+      <tr><td>Latency</td><td>สแกน → ขึ้นจอ p95 &lt; 3 วิ (pipeline &lt; 800 ms + moderation delay)</td></tr>
+      <tr><td>Throughput</td><td>6 scans/นาที ต่อ 1 station โดยไม่มีคิวสะสม</td></tr>
+      <tr><td>Frame rate</td><td>≥ 50 fps ที่ 1080p พร้อมปลา 300 ตัว (mesh 40%)</td></tr>
+      <tr><td>Availability</td><td>ไม่มี downtime &gt; 60 วิ ตลอดวันงาน</td></tr>
+      <tr><td>Offline</td><td>ทำงานเต็มรูปแบบบน LAN ไม่ต้องมี WAN</td></tr>
+      <tr><td>Storage</td><td>~1.5 MB/scan → ~1.2 GB/วัน ที่ 800 scans</td></tr>
+      <tr><td>Observability</td><td>Prometheus metrics: scan outcome by code, pipeline duration histogram, ws connections, wall population</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="deploy">
+  <h2><span class="num">12</span><span>Deployment</span></h2>
+<pre><code>┌── Venue LAN ────────────────────────────────────────────────┐
+│                                                              │
+│   Scan station × N          Display client × M               │
+│   (browser + camera)        (browser fullscreen / Electron)  │
+│          │                          │                        │
+│          └──────────┬───────────────┘                        │
+│                     ▼                                        │
+│            ┌──────────────────┐                              │
+│            │  Mini PC / NUC   │   docker compose:            │
+│            │                  │   • api     FastAPI+uvicorn  │
+│            │                  │   • postgres 16              │
+│            │                  │   • minio   object storage   │
+│            │                  │   • caddy   TLS ภายใน         │
+│            └──────────────────┘                              │
+│                     │                                        │
+│                     └─→ (optional) sync ขึ้น cloud เมื่อมีเน็ต  │
+└──────────────────────────────────────────────────────────────┘</code></pre>
+
+  <p><strong>ทำไมทุกอย่างอยู่บนเครื่องเดียวใน venue:</strong> ตาม A4 — เน็ตในห้างหรือศูนย์ประชุมเชื่อถือไม่ได้ ถ้า API อยู่บน cloud แล้วเน็ตล่ม งานหยุดทันที</p>
+
+  <div class="warn">
+    <span class="label">HTTPS จำเป็นแม้อยู่บน LAN</span>
+    <p><code>getUserMedia</code> ต้องการ secure context จึงต้องมี TLS แม้ไม่มีเน็ตออกนอก ใช้ Caddy ออกใบรับรองภายใน หรือ mkcert ติดตั้ง CA ลงเครื่อง station ล่วงหน้า — <strong>ทดสอบข้อนี้ก่อนวันงาน</strong> เพราะเป็นจุดที่ทำให้งานเปิดไม่ได้มาแล้วหลายเคส</p>
+  </div>
+</section>
+
+<section id="repo">
+  <h2><span class="num">13</span><span>Repo &amp; stack</span></h2>
+<pre><code>sketch-aquarium/
+├── api/
+│   ├── app/
+│   │   ├── main.py              FastAPI app, lifespan, middleware
+│   │   ├── config.py            pydantic-settings
+│   │   ├── db.py                async SQLAlchemy engine + session
+│   │   ├── models.py            SQLAlchemy ORM
+│   │   ├── schemas.py           Pydantic request/response
+│   │   ├── deps.py              auth, db session
+│   │   ├── storage.py           object storage abstraction
+│   │   ├── events.py            in-process pub/sub → WebSocket
+│   │   └── routers/
+│   │       ├── scans.py  creatures.py  templates.py
+│   │       ├── display.py  moderate.py  admin.py
+│   ├── pipeline/                <span class="cm"># ไม่มี dependency กับ FastAPI หรือ DB</span>
+│   │   ├── detect.py            ArUco + QR
+│   │   ├── normalize.py         homography, illumination, white balance
+│   │   ├── quality.py           gates
+│   │   ├── extract_template.py  stage 07 · template branch
+│   │   ├── extract_freeform.py  stage 07 · freeform branch
+│   │   ├── rig.py               auto-rig
+│   │   └── runner.py            orchestrator
+│   ├── tests/
+│   │   ├── fixtures/            ≥ 200 ภาพทดสอบ
+│   │   └── test_pipeline.py     รันทั้ง fixture วัด success rate + IoU
+│   └── alembic/
+├── display/                     React 19 + TS + PixiJS + Vite
+│   └── src/
+│       ├── App.tsx
+│       ├── components/       AquariumStage.tsx  StatusOverlay.tsx
+│       ├── hooks/            useAquarium.ts  useDisplaySocket.ts
+│       ├── scene/            Swimmer.ts  boids.ts  meshDeform.ts
+│       ├── store/            venue.ts  moderation.ts   (zustand)
+│       └── types/            generated จาก OpenAPI
+├── station/                     React 19 + TS + Vite
+│   └── src/
+│       ├── hooks/            useMediaStream.ts  useScanUpload.ts
+│       └── components/       CaptureView.tsx  ResultView.tsx
+├── shared/                      types.ts ใช้ร่วมกัน 2 แอป
+├── sheets/                      ไฟล์ต้นฉบับกระดาษ + generator
+└── docker-compose.yml</code></pre>
+
+  <table>
+    <thead><tr><th style="width:30%">ส่วน</th><th>เลือกใช้</th></tr></thead>
+    <tbody>
+      <tr><td>API</td><td>Python 3.12 · FastAPI · uvicorn · SQLAlchemy 2.x async · Alembic · pydantic-settings</td></tr>
+      <tr><td>CV</td><td><code>opencv-contrib-python</code> (ต้องเป็น contrib เพราะ ArUco อยู่ในนั้น) · numpy · Pillow</td></tr>
+      <tr><td>DB / storage</td><td>PostgreSQL 16 · MinIO (S3-compatible)</td></tr>
+      <tr><td>Frontend</td><td>React 19 · TypeScript 5.x <strong>strict</strong> · Vite 6 · Zustand · PixiJS 8</td></tr>
+      <tr><td>Type sync</td><td><code>openapi-typescript</code> generate types จาก FastAPI schema ใน CI — ห้ามเขียน type ของ API ด้วยมือ</td></tr>
+      <tr><td>Frontend test</td><td>Vitest · React Testing Library · Playwright สำหรับ flow การสแกน · CI ต้องรันภายใต้ StrictMode</td></tr>
+      <tr><td>Test</td><td>pytest · pytest-asyncio · fixture-based golden tests</td></tr>
+      <tr><td>Ops</td><td>docker compose · Caddy · Prometheus client</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note">
+    <span class="label">ข้อบังคับสถาปัตยกรรม</span>
+    <p><code>pipeline/</code> ต้องไม่ import อะไรจาก <code>app/</code> เลย ทุกฟังก์ชันรับ <code>np.ndarray</code> คืน dataclass เพื่อให้รัน fixture test ได้โดยไม่ต้องมี DB หรือ FastAPI ข้อนี้ทำให้ CI เร็วและ debug ง่ายกว่ามาก</p>
+    <p>ฝั่ง frontend มีข้อบังคับคู่กัน: <code>scene/</code> ต้องเป็น TypeScript ล้วน ห้าม import อะไรจาก <code>react</code> เลย เพื่อให้ logic การว่ายน้ำเทสได้ด้วย Vitest โดยไม่ต้อง render component</p>
+  </div>
+</section>
+
+<section id="phases">
+  <h2><span class="num">14</span><span>Phases &amp; Definition of Done</span></h2>
+  <table>
+    <thead><tr><th style="width:16%">Phase</th><th style="width:34%">ขอบเขต</th><th>เกณฑ์ผ่าน</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>P0</strong><br><span style="color:var(--ink-mute)">~2 สัปดาห์</span></td>
+        <td>ออกแบบกระดาษทั้งสองแบบ · stage 1–9 ทั้งสอง branch · test fixture 200 ภาพ</td>
+        <td>success rate ≥ 97% บน fixture · template IoU = 1.0 · freeform ไม่ leak ≥ 95%</td>
+      </tr>
+      <tr>
+        <td><strong>P1</strong><br><span style="color:var(--ink-mute)">~1.5 สัปดาห์</span></td>
+        <td>FastAPI + Postgres + MinIO · <code>/scans</code> <code>/creatures</code> · background pipeline</td>
+        <td>สแกน 100 ใบติดกันไม่มี error · ข้อมูลครบใน DB · p95 &lt; 800 ms</td>
+      </tr>
+      <tr>
+        <td><strong>P2</strong><br><span style="color:var(--ink-mute)">~1.5 สัปดาห์</span></td>
+        <td>WebSocket · React + PixiJS display · mesh deformation · schooling · capacity · reconnect · station app</td>
+        <td>300 ตัวที่ 50 fps · ดึงปลั๊ก LAN แล้วกลับมาเองได้ · freeform บิดตัวได้จริง</td>
+      </tr>
+      <tr>
+        <td><strong>P3</strong><br><span style="color:var(--ink-mute)">~1 สัปดาห์</span></td>
+        <td>Moderation UI · claim code · retention job · dashboard สาเหตุ scan fail</td>
+        <td>ซ่อนภาพได้ใน 5 วิ · dry run เต็มวันในสถานที่จริง</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Release checklist</h3>
+  <ul class="check">
+    <li>รัน fixture test ผ่านทั้งชุดใน CI</li>
+    <li>ทดสอบในสถานที่จริงด้วยแสงจริงอย่างน้อย 1 ครั้งก่อนวันงาน</li>
+    <li>วัด lux จริงหน้างานและบันทึกไว้เทียบกับ fixture</li>
+    <li>ตรวจกระดาษล็อตที่จะใช้จริงด้วย pipeline ก่อนพิมพ์จำนวนมาก</li>
+    <li>ทดสอบ TLS บน station ทุกเครื่อง (<code>getUserMedia</code> ต้องทำงาน)</li>
+    <li>ทดสอบ reconnect ของจอด้วยการดึงสาย LAN จริง</li>
+    <li>ทดสอบปุ่มซ่อนจับเวลาให้ได้ภายใน 5 วินาที</li>
+    <li>Backup DB ทุกชั่วโมง ทดสอบ restore จริง 1 ครั้ง</li>
+    <li>เตรียม mini PC สำรองพร้อม image เดียวกัน</li>
+    <li>ติดป้ายแจ้งนโยบายข้อมูลที่หน้างาน</li>
+  </ul>
+</section>
+
+<section id="open">
+  <h2><span class="num">15</span><span>Open questions</span></h2>
+  <h3>Blocking — ต้องตอบก่อนเริ่ม P0</h3>
+  <table>
+    <thead><tr><th style="width:52px">#</th><th>คำถาม</th><th style="width:20%">ใครตอบ</th></tr></thead>
+    <tbody>
+      <tr><td><code>Q1</code></td><td>ใช้ flatbed scanner หรือ copy stand + กล้อง? กระทบ stage 1–2 และงบทั้งหมด</td><td>เจ้าของงาน</td></tr>
+      <tr><td><code>Q2</code></td><td>สัดส่วนกระดาษ template ต่อ freeform ที่จะพิมพ์? กระทบ moderation staffing</td><td>เจ้าของงาน</td></tr>
+      <tr><td><code>Q3</code></td><td>มี template กี่แบบ ใครวาด? ต้องได้ vector + mask</td><td>ดีไซน์</td></tr>
+      <tr><td><code>Q4</code></td><td>จอแสดงผลคืออะไร — projector, LED wall, TV? กระทบ resolution และ color calibration</td><td>เจ้าของงาน</td></tr>
+      <tr><td><code>Q5</code></td><td>มีคนเฝ้าจอตลอดเวลาเปิดงานได้ไหม? ถ้าไม่ได้ ต้องตัดโหมด freeform</td><td>เจ้าของงาน</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Non-blocking</h3>
+  <table>
+    <thead><tr><th style="width:52px">#</th><th>คำถาม</th><th style="width:20%">ใครตอบ</th></tr></thead>
+    <tbody>
+      <tr><td><code>Q6</code></td><td>เก็บภาพกี่วัน และต้องขอความยินยอมผู้ปกครองเป็นลายลักษณ์อักษรไหม</td><td>legal</td></tr>
+      <tr><td><code>Q7</code></td><td>ต้องมีปฏิสัมพันธ์กับจอ (แตะแล้วปลาว่ายหนี / ให้อาหาร) ใน v1 ไหม</td><td>เจ้าของงาน</td></tr>
+      <tr><td><code>Q8</code></td><td>ส่งภาพให้ผู้ปกครองทางอีเมล/LINE หรือ claim code พอ</td><td>เจ้าของงาน</td></tr>
+      <tr><td><code>Q9</code></td><td>ต้องรองรับ template ที่ไม่ใช่สัตว์น้ำ (นก จรวด) ในอนาคตไหม</td><td>product</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="risks">
+  <h2><span class="num">16</span><span>Risks</span></h2>
+  <table>
+    <thead><tr><th style="width:28%">ความเสี่ยง</th><th style="width:16%">ผลกระทบ</th><th>การรับมือ</th></tr></thead>
+    <tbody>
+      <tr><td>กระดาษพิมพ์ไม่ได้มาตรฐาน marker เบลอหรือผิดขนาด</td><td>scan fail ทั้งล็อต</td><td>ตรวจล็อตแรกด้วย pipeline จริงก่อนพิมพ์จำนวนมาก</td></tr>
+      <tr><td>แสงหน้างานต่างจากที่ทดสอบมาก</td><td>success rate ตก</td><td>มีชุดไฟของตัวเองไปเสมอ ไม่พึ่งไฟในสถานที่</td></tr>
+      <tr><td>ภาพวาดไม่เหมาะสมขึ้นจอ</td><td>ชื่อเสียง</td><td>moderation delay + คนเฝ้าจอ + ปุ่มซ่อน 5 วิ · ถ้าไม่มีคนเฝ้า ตัด freeform</td></tr>
+      <tr><td>เด็กสแกนกระดาษเดิมซ้ำ</td><td>ปลาซ้ำเต็มจอ</td><td><code>UNIQUE (venue_id, sheet_uid)</code> บล็อกให้เอง</td></tr>
+      <tr><td>เครื่องเดียวล่ม = งานหยุด</td><td>ร้ายแรง</td><td>mini PC สำรองพร้อม image เดียวกัน + backup DB ทุกชั่วโมง</td></tr>
+      <tr><td>Freeform เส้นไม่ปิดเป็นส่วนใหญ่</td><td>ปลาดูไม่สวย</td><td>ink-only fallback + สอนวิธีวาดที่หน้างาน + ตัวอย่างติดบนโต๊ะ</td></tr>
+    </tbody>
+  </table>
+</section>
+
+</main>
+</div>
+
+</body>
+</html>
